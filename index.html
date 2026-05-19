@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Ragebait Simulator</title>
+    <style>
+        body {
+            background-color: #0c0a10;
+            color: #f4f4f5;
+            font-family: 'Helvetica', Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+            user-select: none;
+        }
+        canvas {
+            background-color: #0c0a10;
+            display: block;
+            box-shadow: 0 0 30px rgba(0, 0, 0, 0.7);
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="gameCanvas" width="1100" height="700"></canvas>
+
+    <script>
+        const canvas = document.getElementById("gameCanvas");
+        const ctx = canvas.getContext("2d");
+
+        const COLOR_BG = "#0c0a10";
+        const COLOR_PANEL = "#18141f";
+        const COLOR_TEXT = "#f4f4f5";
+        const COLOR_MUTED = "#827891";
+        const COLOR_ACCENT = "#9333ea";
+        const COLOR_GOLD = "#eab308";
+        const COLOR_RAGE = "#ef4444";
+        const COLOR_SUCCESS = "#22c55e";
+        const COLOR_NPC_FACE = "#fdbb74";
+
+        const STATE_START = "START";
+        const STATE_PLAYING = "PLAYING";
+        const STATE_WIN = "WIN";
+        const STATE_GAMEOVER = "GAMEOVER";
+
+        const ALL_ITEMS_POOL = [
+            {
+                "id": "chocolate", "name": "Chocolate Bar", "color": "#734429",
+                "actions": [
+                    {"text": "Snap neatly along the lines.", "rage": 8, "suspicion": -35, "tag": "CLEAN", "msg": "NPC nods. 'Thank you.'"},
+                    {"text": "Lick the side wrapper like a madman.", "rage": 18, "suspicion": 10, "tag": "WET", "msg": "NPC twitches. 'Gross.'"},
+                    {"text": "Bite aggressively out of the center.", "rage": 26, "suspicion": 30, "tag": "CHAOS", "msg": "NPC veins start popping!"}
+                ]
+            },
+            {
+                "id": "ice_cream", "name": "Ice Cream Cone", "color": "#f48ff3",
+                "actions": [
+                    {"text": "Lick it calmly from the top down.", "rage": 6, "suspicion": -40, "tag": "CLEAN", "msg": "NPC sighs with relief."},
+                    {"text": "Eat it with a hot metallic soup spoon.", "rage": 19, "suspicion": 15, "tag": "WET", "msg": "NPC squints. 'Why...?'"},
+                    {"text": "Chomp into it with your front teeth.", "rage": 27, "suspicion": 35, "tag": "CHAOS", "msg": "NPC screams internally!"}
+                ]
+            },
+            {
+                "id": "pizza", "name": "Slice of Pizza", "color": "#f59e0b",
+                "actions": [
+                    {"text": "Fold it and eat it crust-last.", "rage": 7, "suspicion": -30, "tag": "CLEAN", "msg": "NPC enjoys the scenery."},
+                    {"text": "Eat all cheese off, leave slimy dough.", "rage": 22, "suspicion": 20, "tag": "WET", "msg": "NPC gags. 'Uncultured swine.'"},
+                    {"text": "Eat it strictly crust-first backwards.", "rage": 26, "suspicion": 30, "tag": "CHAOS", "msg": "NPC: 'Who does that?!'"}
+                ]
+            },
+            {
+                "id": "cereal", "name": "Bowl of Cereal", "color": "#a855f7",
+                "actions": [
+                    {"text": "Pour cereal first, pour milk second.", "rage": 8, "suspicion": -35, "tag": "CLEAN", "msg": "NPC nods. 'Correct.'"},
+                    {"text": "Pour milk first, float flakes on top.", "rage": 18, "suspicion": 10, "tag": "WET", "msg": "NPC glares. 'Soggy mess.'"},
+                    {"text": "Pour orange juice into it instead of milk.", "rage": 28, "suspicion": 40, "tag": "CHAOS", "msg": "NPC gags violently."}
+                ]
+            },
+            {
+                "id": "keyboard", "name": "Mechanical Keyboard", "color": "#38bdf8",
+                "actions": [
+                    {"text": "Type standard programming code cleanly.", "rage": 5, "suspicion": -45, "tag": "CLEAN", "msg": "NPC is content."},
+                    {"text": "Drip sticky energy drink on the spacebar.", "rage": 23, "suspicion": 20, "tag": "WET", "msg": "NPC winces at the stickiness."},
+                    {"text": "Pound keys randomly with your skull.", "rage": 27, "suspicion": 35, "tag": "CHAOS", "msg": "NPC jumps back in shock!"}
+                ]
+            },
+            {
+                "id": "milk", "name": "Gallon Jug of Milk", "color": "#e4e4e7",
+                "actions": [
+                    {"text": "Pour it cleanly into a glass container.", "rage": 6, "suspicion": -30, "tag": "CLEAN", "msg": "NPC smiles."},
+                    {"text": "Take a tiny sip, backwash it all back.", "rage": 25, "suspicion": 25, "tag": "WET", "msg": "NPC retches. 'Contaminated!'"},
+                    {"text": "Cut a hole in the bottom to drink upside down.", "rage": 28, "suspicion": 40, "tag": "CHAOS", "msg": "NPC is hyperventilating!"}
+                ]
+            },
+            {
+                "id": "donut", "name": "Glazed Donut", "color": "#fbbf23",
+                "actions": [
+                    {"text": "Eat it layer by layer starting at the top.", "rage": 7, "suspicion": -30, "tag": "CLEAN", "msg": "NPC approves."},
+                    {"text": "Squeeze it completely flat like a pancake first.", "rage": 21, "suspicion": 15, "tag": "WET", "msg": "NPC grimaces."},
+                    {"text": "Unravel it into a single line, lick glaze completely off.", "rage": 28, "suspicion": 35, "tag": "CHAOS", "msg": "NPC gasps."}
+                ]
+            },
+            {
+                "id": "smartphone", "name": "Smart Phone", "color": "#0ea5e9",
+                "actions": [
+                    {"text": "Check messages quietly with mute toggled on.", "rage": 5, "suspicion": -35, "tag": "CLEAN", "msg": "NPC pays no mind."},
+                    {"text": "Type with completely soaked, slimy thumbs.", "rage": 22, "suspicion": 20, "tag": "WET", "msg": "NPC shudders."},
+                    {"text": "Peel screen protector off halfway, push dust inside.", "rage": 27, "suspicion": 40, "tag": "CHAOS", "msg": "NPC hyperventilates."}
+                ]
+            },
+            {
+                "id": "soup", "name": "Can of Hot Soup", "color": "#ef4444",
+                "actions": [
+                    {"text": "Pour into a porcelain bowl and use a proper spoon.", "rage": 6, "suspicion": -40, "tag": "CLEAN", "msg": "NPC relaxes."},
+                    {"text": "Dip your entire hand in to check the thermal state.", "rage": 24, "suspicion": 25, "tag": "WET", "msg": "NPC gags."},
+                    {"text": "Drink it strictly through an oversized boba straw.", "rage": 28, "suspicion": 35, "tag": "CHAOS", "msg": "NPC looks bewildered."}
+                ]
+            },
+            {
+                "id": "book", "name": "Hardcover Novel", "color": "#10b981",
+                "actions": [
+                    {"text": "Read the pages carefully from left to right.", "rage": 5, "suspicion": -35, "tag": "CLEAN", "msg": "NPC feels scholarly."},
+                    {"text": "Use an oily piece of pepperoni as your bookmark.", "rage": 23, "suspicion": 25, "tag": "WET", "msg": "NPC covers eyes."},
+                    {"text": "Rip out every page you finish reading immediately.", "rage": 28, "suspicion": 40, "tag": "CHAOS", "msg": "NPC screams. 'SACRILEGE!'"}
+                ]
+            },
+            {
+                "id": "chips", "name": "Bag of Potato Chips", "color": "#f59e0b",
+                "actions": [
+                    {"text": "Open the top seal cleanly, take one chip.", "rage": 7, "suspicion": -30, "tag": "CLEAN", "msg": "NPC nods."},
+                    {"text": "Lick all the seasoning dust off, return chip to bag.", "rage": 25, "suspicion": 30, "tag": "WET", "msg": "NPC looks horrified."},
+                    {"text": "Open it upside down from the bottom seal.", "rage": 26, "suspicion": 20, "tag": "CHAOS", "msg": "NPC eye twitches."}
+                ]
+            },
+            {
+                "id": "banana_v5", "name": "Yellow Banana", "color": "#fde047",
+                "actions": [
+                    {"text": "Peel it smoothly from the top stem downward.", "rage": 5, "suspicion": -35, "tag": "CLEAN", "msg": "NPC approves."},
+                    {"text": "Mash it up inside the skin before opening.", "rage": 22, "suspicion": 20, "tag": "WET", "msg": "NPC looks grossed out."},
+                    {"text": "Bite directly into it sideways with the skin fully on.", "rage": 28, "suspicion": 35, "tag": "CHAOS", "msg": "NPC yells."}
+                ]
+            },
+            {
+                "id": "pencil", "name": "Wooden Pencil", "color": "#fbf124",
+                "actions": [
+                    {"text": "Write numbers down on standard lined paper.", "rage": 4, "suspicion": -30, "tag": "CLEAN", "msg": "NPC is calm."},
+                    {"text": "Chew the eraser down until the metallic ring bends.", "rage": 20, "suspicion": 15, "tag": "WET", "msg": "NPC shivers."},
+                    {"text": "Sharpen the eraser end instead of the lead.", "rage": 27, "suspicion": 30, "tag": "CHAOS", "msg": "NPC boggles."}
+                ]
+            },
+            {
+                "id": "socks", "name": "Pair of White Socks", "color": "#f4f4f5",
+                "actions": [
+                    {"text": "Slip them cleanly onto your feet before shoes.", "rage": 6, "suspicion": -40, "tag": "CLEAN", "msg": "NPC rests easy."},
+                    {"text": "Step into a deep puddle intentionally with them.", "rage": 26, "suspicion": 30, "tag": "WET", "msg": "NPC shudders."},
+                    {"text": "Wear them on your hands to handle messy dinner food.", "rage": 28, "suspicion": 35, "tag": "CHAOS", "msg": "NPC covers mouth."}
+                ]
+            },
+            {
+                "id": "coffee", "name": "Hot Mug of Coffee", "color": "#783504",
+                "actions": [
+                    {"text": "Take a delicate sip from the brim.", "rage": 5, "suspicion": -35, "tag": "CLEAN", "msg": "NPC blinks peacefuly."},
+                    {"text": "Blow air into it through a straw to make bubbles.", "rage": 19, "suspicion": 15, "tag": "WET", "msg": "NPC looks annoyed."},
+                    {"text": "Drop a massive dollop of cold mayo inside.", "rage": 28, "suspicion": 45, "tag": "CHAOS", "msg": "NPC dry heaves."}
+                ]
+            },
+            {
+                "id": "glasses", "name": "Reading Glasses", "color": "#6366f1",
+                "actions": [
+                    {"text": "Wipe lenses down with microfiber cloths.", "rage": 4, "suspicion": -45, "tag": "CLEAN", "msg": "NPC experiences high clarity."},
+                    {"text": "Press greasy fingers squarely against center glass.", "rage": 24, "suspicion": 25, "tag": "WET", "msg": "NPC squirms."},
+                    {"text": "Wear them totally upside down, perched on your chin.", "rage": 26, "suspicion": 20, "tag": "CHAOS", "msg": "NPC sighs heavily."}
+                ]
+            },
+            {
+                "id": "watermelon", "name": "Watermelon Wedge", "color": "#dc2626",
+                "actions": [
+                    {"text": "Slice it into triangles, eat red flesh.", "rage": 6, "suspicion": -30, "tag": "CLEAN", "msg": "NPC is content."},
+                    {"text": "Squeeze the juice into your leather shoe first.", "rage": 25, "suspicion": 30, "tag": "WET", "msg": "NPC drops jaw."},
+                    {"text": "Eat strictly the green hard rind, throw away red fruit.", "rage": 28, "suspicion": 35, "tag": "CHAOS", "msg": "NPC yells."}
+                ]
+            },
+            {
+                "id": "pillow", "name": "Fluffy Sleep Pillow", "color": "#d4d4d8",
+                "actions": [
+                    {"text": "Lay your head down flat upon the center.", "rage": 4, "suspicion": -35, "tag": "CLEAN", "msg": "NPC feels drowsy."},
+                    {"text": "Drool extensively directly over the tag zone.", "rage": 20, "suspicion": 15, "tag": "WET", "msg": "NPC cringes."},
+                    {"text": "Slice open the side casing to sleep on bare feathers.", "rage": 27, "suspicion": 30, "tag": "CHAOS", "msg": "NPC sneezes."}
+                ]
+            },
+            {
+                "id": "toilet_paper", "name": "Toilet Paper Roll", "color": "#ffffff",
+                "actions": [
+                    {"text": "Hang it facing outward over the front bar.", "rage": 5, "suspicion": -40, "tag": "CLEAN", "msg": "NPC approves."},
+                    {"text": "Drop the entire dry roll directly into water.", "rage": 25, "suspicion": 30, "tag": "WET", "msg": "NPC looks horrified."},
+                    {"text": "Hang it facing backward rolling against the wall.", "rage": 28, "suspicion": 35, "tag": "CHAOS", "msg": "NPC screams."}
+                ]
+            },
+            {
+                "id": "cake", "name": "Whole Birthday Cake", "color": "#ec4899",
+                "actions": [
+                    {"text": "Cut a clean triangular piece with a wedge knife.", "rage": 7, "suspicion": -30, "tag": "CLEAN", "msg": "NPC smiles."},
+                    {"text": "Plunge your bare face directly into the middle frosting.", "rage": 24, "suspicion": 25, "tag": "WET", "msg": "NPC groans."},
+                    {"text": "Cut a square piece directly out of the geometric center.", "rage": 28, "suspicion": 40, "tag": "CHAOS", "msg": "NPC looks homicidal."}
+                ]
+            }
+        ];
+
+        class GameState {
+            constructor() {
+                this.current_state = STATE_START;
+                this.rage_meter = 0.0;
+                this.suspicion_meter = 0.0;
+                this.selected_item = null;
+                this.npc_shaking = 0;
+                this.npc_message = "Keep it civil. I'm watching you.";
+                
+                this.chat_demand = "ANYTHING";
+                this.chat_demand_timer = 200;
+                this.chat_feed = ["System: Anticheat thresholds expanded slightly."];
+                this.chat_usernames = ["Mod_Alpha", "GamerCop", "RuleFollower_1", "StreamPolice", "ToxicHunter"];
+                
+                this.death_reason = "";
+                this.items = [];
+                this.item_rects = [];
+                this.action_rects = [];
+                
+                this.reset_items();
+            }
+
+            reset_items() {
+                let poolCopy = JSON.parse(JSON.stringify(ALL_ITEMS_POOL));
+                this.items = [];
+                while (this.items.length < 6 && poolCopy.length > 0) {
+                    let index = Math.floor(Math.random() * poolCopy.length);
+                    let item = poolCopy.splice(index, 1)[0];
+                    item.used = false;
+                    this.items.push(item);
+                }
+                this.selected_item = null;
+            }
+
+            update() {
+                if (this.chat_demand_timer > 0) {
+                    this.chat_demand_timer -= 1;
+                } else {
+                    let options = ["CLEAN", "WET", "CHAOS"];
+                    this.chat_demand = options[Math.floor(Math.random() * options.length)];
+                    this.chat_demand_timer = 240;
+                    this.push_chat(`[ALERT]: Chat demands action tag: [${this.chat_demand}]`);
+                }
+
+                if (this.npc_shaking > 0) {
+                    this.npc_shaking -= 1;
+                }
+
+                if (this.rage_meter >= 100) {
+                    this.rage_meter = 100;
+                    this.current_state = STATE_WIN;
+                }
+                
+                if (this.suspicion_meter >= 100) {
+                    this.suspicion_meter = 100;
+                    this.death_reason = "MODERATION BAN: Toxicity threshold surpassed!";
+                    this.current_state = STATE_GAMEOVER;
+                } else {
+                    let allUsed = this.items.every(item => item.used);
+                    if (allUsed && this.selected_item === null) {
+                        if (this.rage_meter < 100) {
+                            this.death_reason = "STALL: Ran out of materials before breaking target.";
+                            this.current_state = STATE_GAMEOVER;
+                        }
+                    }
+                }
+            }
+
+            push_chat(text) {
+                this.chat_feed.push(text);
+                if (this.chat_feed.length > 10) {
+                    this.chat_feed.shift();
+                }
+            }
+
+            select_item(item) {
+                if (!item.used) {
+                    this.selected_item = item;
+                }
+            }
+
+            perform_action(action) {
+                if (!this.selected_item) return;
+
+                let base_rage = action.rage;
+                let suspicion_gain = action.suspicion;
+
+                let chat_mult = 1.0;
+                if (action.tag === this.chat_demand) {
+                    chat_mult = 1.3;
+                    this.push_chat("★ Chat: Combo matched! Yield increased.");
+                } else if (this.chat_demand !== "ANYTHING" && action.tag !== this.chat_demand) {
+                    chat_mult = 0.8;
+                    this.push_chat("☠ Chat: Unaligned choice. Penalty applied.");
+                }
+
+                let final_rage_gain = base_rage * chat_mult;
+
+                if (final_rage_gain > 42) {
+                    this.death_reason = "NPC SNAP: Single action burst crossed safety margins!";
+                    this.current_state = STATE_GAMEOVER;
+                    return;
+                }
+
+                this.rage_meter += final_rage_gain;
+                this.suspicion_meter += suspicion_gain;
+                if (this.suspicion_meter < 0) this.suspicion_meter = 0;
+
+                if (base_rage >= 25) {
+                    this.npc_shaking = 25;
+                    let user = this.chat_usernames[Math.floor(Math.random() * this.chat_usernames.length)];
+                    this.push_chat(`${user}: SPAM THE REPORT BUTTON!!`);
+                } else {
+                    this.npc_shaking = 5;
+                }
+
+                this.npc_message = action.msg;
+                this.chat_demand = "ANYTHING";
+
+                for (let item of this.items) {
+                    if (item.id === this.selected_item.id) {
+                        item.used = true;
+                    }
+                }
+
+                this.selected_item = null;
+                this.update();
+            }
+
+            restart() {
+                this.rage_meter = 0.0;
+                this.suspicion_meter = 0.0;
+                this.chat_demand = "ANYTHING";
+                this.chat_demand_timer = 200;
+                this.chat_feed = ["System: Dynamic Loadout Restructured."];
+                this.reset_items();
+                this.npc_message = "Keep it civil. I'm watching you.";
+                this.current_state = STATE_PLAYING;
+            }
+        }
+
+        const game = new GameState();
+
+        function drawText(text, fontStr, color, x, y, center = false) {
+            ctx.font = fontStr;
+            ctx.fillStyle = color;
+            if (center) {
+                ctx.textAlign = "center";
+                ctx.fillText(text, x, y);
+            } else {
+                ctx.textAlign = "left";
+                ctx.fillText(text, x, y);
+            }
+        }
+
+        function drawRoundRect(x, y, w, h, radius, fillStyle, strokeStyle = null, strokeWidth = 1) {
+            ctx.beginPath();
+            ctx.moveTo(x + radius, y);
+            ctx.lineTo(x + w - radius, y);
+            ctx.quadraticCurveTo(x + w, y, x + w, y + radius);
+            ctx.lineTo(x + w, y + h - radius);
+            ctx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
+            ctx.lineTo(x + radius, y + h);
+            ctx.quadraticCurveTo(x, y + h, x, y + h - radius);
+            ctx.lineTo(x, y + radius);
+            ctx.quadraticCurveTo(x, y, x + radius, y);
+            ctx.closePath();
+            if (fillStyle) {
+                ctx.fillStyle = fillStyle;
+                ctx.fill();
+            }
+            if (strokeStyle) {
+                ctx.strokeStyle = strokeStyle;
+                ctx.lineWidth = strokeWidth;
+                ctx.stroke();
+            }
+        }
+
+        function renderStartScreen() {
+            ctx.fillStyle = COLOR_BG;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            drawText("RAGEBAIT SIMULATOR", "bold 42px Impact", COLOR_RAGE, canvas.width / 2, 160, true);
+
+            const rules = [
+                "Welcome to Ragebait simulator.",
+                "Each session chooses 6 objects from 20 objects.",
+                "You must ragebait the person by clicking the objects and choosing a choice.",
+                "Don't bot ragebaitng, if you're suspiscion bar fills up, you will die.",
+                "Plan well to beat the game, always assume the worst possible things. Follow chat's multiple choice instructions, it will get your more points.",
+                "",
+                "Press [SPACEBAR] to Launch THE GAME."
+            ];
+
+            let y_offset = 260;
+            for (let line of rules) {
+                let color = line.includes("SPACEBAR") ? COLOR_GOLD : COLOR_TEXT;
+                drawText(line, "14px Helvetica", color, canvas.width / 2, y_offset, true);
+                y_offset += 32;
+            }
+        }
+
+        let mouseX = 0;
+        let mouseY = 0;
+        canvas.addEventListener('mousemove', function(e) {
+            let rect = canvas.getBoundingClientRect();
+            mouseX = e.clientX - rect.left;
+            mouseY = e.clientY - rect.top;
+        });
+
+        function renderPlayingScreen() {
+            ctx.fillStyle = COLOR_BG;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            let sx = game.npc_shaking > 0 ? Math.floor(Math.random() * 7) - 3 : 0;
+            let sy = game.npc_shaking > 0 ? Math.floor(Math.random() * 7) - 3 : 0;
+
+            drawRoundRect(30 + sx, 30 + sy, 420, 220, 10, COLOR_PANEL);
+
+            let fx = 85 + sx;
+            let fy = 130 + sy;
+            ctx.beginPath();
+            ctx.arc(fx, fy, 42, 0, Math.PI * 2);
+            ctx.fillStyle = COLOR_NPC_FACE;
+            ctx.fill();
+
+            if (game.rage_meter >= 75) {
+                ctx.beginPath();
+                ctx.arc(fx - 15, fy - 5, 6, 0, Math.PI * 2);
+                ctx.fillStyle = COLOR_RAGE;
+                ctx.fill();
+
+                ctx.beginPath();
+                ctx.arc(fx + 15, fy - 5, 6, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.beginPath();
+                ctx.moveTo(fx - 15, fy + 15);
+                ctx.lineTo(fx + 15, fy + 10);
+                ctx.strokeStyle = "#000000";
+                ctx.lineWidth = 4;
+                ctx.stroke();
+            } else {
+                ctx.beginPath();
+                ctx.arc(fx - 12, fy - 8, 4, 0, Math.PI * 2);
+                ctx.fillStyle = "#000000";
+                ctx.fill();
+
+                ctx.beginPath();
+                ctx.arc(fx + 12, fy - 8, 4, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.beginPath();
+                ctx.moveTo(fx - 15, fy + 15);
+                ctx.lineTo(fx + 15, fy + 15);
+                ctx.strokeStyle = "#000000";
+                ctx.lineWidth = 3;
+                ctx.stroke();
+            }
+
+            drawRoundRect(150 + sx, 60 + sy, 280, 130, 6, COLOR_BG);
+            drawText("TARGET RESPONSE:", "14px Helvetica", COLOR_GOLD, 165 + sx, 85 + sy);
+            drawText(game.npc_message, "bold 14px Courier New", COLOR_TEXT, 165 + sx, 115 + sy);
+
+            drawText("COMPLIED TARGET RAGE", "bold 20px Helvetica", COLOR_TEXT, 30, 295);
+            drawRoundRect(30, 305, 420, 35, 6, COLOR_PANEL);
+            let fill = Math.floor(420 * (game.rage_meter / 100.0));
+            if (fill > 0) {
+                drawRoundRect(30, 305, fill, 35, 6, COLOR_RAGE);
+            }
+            drawText(`${Math.floor(game.rage_meter)}% / 100%`, "bold 20px Helvetica", COLOR_TEXT, 185, 330);
+
+            drawText("MODERATION TOXICITY / SUSPICION", "bold 20px Helvetica", COLOR_TEXT, 30, 380);
+            drawRoundRect(30, 390, 420, 35, 6, COLOR_PANEL);
+            let s_fill = Math.floor(420 * (game.suspicion_meter / 100.0));
+            if (s_fill > 0) {
+                drawRoundRect(30, 390, s_fill, 35, 6, COLOR_GOLD);
+            }
+            drawText(`SUSPICION LEVEL: ${Math.floor(game.suspicion_meter)}% / 100%`, "bold 20px Helvetica", COLOR_BG, 110, 415);
+
+            drawRoundRect(30, 445, 420, 220, 8, COLOR_PANEL);
+            drawRoundRect(30, 445, 420, 35, 8, COLOR_ACCENT);
+            drawText(`CHAT COMPLIANCE TARGET: [${game.chat_demand}]`, "bold 20px Helvetica", COLOR_TEXT, 45, 470);
+
+            let cy = 510;
+            for (let chat_msg of game.chat_feed) {
+                let c_color = (chat_msg.includes("ALERT") || chat_msg.includes("★")) ? COLOR_GOLD : COLOR_TEXT;
+                drawText(chat_msg, "bold 14px Courier New", c_color, 40, cy);
+                cy += 18;
+            }
+
+            drawText("DYNAMIC SSELECTION POOL (6 RANDOM)", "bold 20px Helvetica", COLOR_TEXT, 490, 50);
+
+            game.item_rects = [];
+            for (let idx = 0; idx < game.items.length; idx++) {
+                let item = game.items[idx];
+                let col = idx % 2;
+                let row = Math.floor(idx / 2);
+                let ix = 490 + (col * 290);
+                let iy = 65 + (row * 65);
+
+                let box = { x: ix, y: iy, w: 270, h: 52 };
+                game.item_rects.push({ rect: box, item: item });
+
+                let bg, tx;
+                if (item.used) {
+                    bg = "rgb(20, 16, 26)";
+                    tx = COLOR_MUTED;
+                } else if (game.selected_item && game.selected_item.id === item.id) {
+                    bg = COLOR_GOLD;
+                    tx = COLOR_BG;
+                } else {
+                    bg = COLOR_PANEL;
+                    tx = COLOR_TEXT;
+                }
+
+                drawRoundRect(ix, iy, 270, 52, 6, bg);
+                if (!item.used) {
+                    ctx.beginPath();
+                    ctx.arc(ix + 20, iy + 26, 9, 0, Math.PI * 2);
+                    ctx.fillStyle = item.color;
+                    ctx.fill();
+                }
+                drawText(item.name, "14px Helvetica", tx, ix + 42, iy + 32);
+                if (item.used) {
+                    drawText("[USED]", "bold 14px Courier New", COLOR_RAGE, ix + 200, iy + 32);
+                }
+            }
+
+            game.action_rects = [];
+            if (game.selected_item) {
+                ctx.beginPath();
+                ctx.moveTo(490, 280);
+                ctx.lineTo(1050, 280);
+                ctx.strokeStyle = COLOR_PANEL;
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                drawText(`Select Output Level for ${game.selected_item.name}`, "14px Helvetica", COLOR_GOLD, 490, 310);
+
+                let ay = 330;
+                for (let idx = 0; idx < game.selected_item.actions.length; idx++) {
+                    let act = game.selected_item.actions[idx];
+                    let act_rect = { x: 490, y: ay, w: 560, h: 68 };
+                    game.action_rects.push({ rect: act_rect, action: act });
+
+                    drawRoundRect(act_rect.x, act_rect.y, act_rect.w, act_rect.h, 6, COLOR_PANEL);
+
+                    if (mouseX >= act_rect.x && mouseX <= act_rect.x + act_rect.w &&
+                        mouseY >= act_rect.y && mouseY <= act_rect.y + act_rect.h) {
+                        drawRoundRect(act_rect.x, act_rect.y, act_rect.w, act_rect.h, 6, null, COLOR_TEXT, 2);
+                    }
+
+                    let lbl_color = act.tag === "CLEAN" ? COLOR_SUCCESS : (act.tag === "WET" ? COLOR_GOLD : COLOR_RAGE);
+
+                    drawText(`Option ${idx + 1} Tag: [${act.tag}] | Suspicion Impact: ${act.suspicion}%`, "bold 14px Courier New", lbl_color, 505, ay + 25);
+                    drawText(act.text, "14px Helvetica", COLOR_TEXT, 505, ay + 50);
+                    ay += 80;
+                }
+            }
+        }
+
+        function renderEndScreens() {
+            ctx.fillStyle = "rgba(12, 10, 16, 0.92)";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            if (game.current_state === STATE_WIN) {
+                drawText("TACTICAL TRIUMPH", "bold 42px Impact", COLOR_SUCCESS, canvas.width / 2, 220, true);
+                drawText("You perfectly played the mental line. Target broken safely.", "bold 20px Helvetica", COLOR_TEXT, canvas.width / 2, 290, true);
+            } else {
+                drawText("TERMINATED", "bold 42px Impact", COLOR_RAGE, canvas.width / 2, 180, true);
+                drawText(game.death_reason, "bold 20px Helvetica", COLOR_TEXT, canvas.width / 2, 260, true);
+                drawText("Failed to weave tactics together under strict system guidelines.", "14px Helvetica", COLOR_MUTED, canvas.width / 2, 310, true);
+            }
+
+            drawText("Press [R] to Try Again", "14px Helvetica", COLOR_GOLD, canvas.width / 2, 460, true);
+        }
+
+        function gameLoop() {
+            if (game.current_state === STATE_PLAYING) {
+                game.update();
+                renderPlayingScreen();
+            } else if (game.current_state === STATE_START) {
+                renderStartScreen();
+            } else if (game.current_state === STATE_WIN || game.current_state === STATE_GAMEOVER) {
+                renderPlayingScreen();
+                renderEndScreens();
+            }
+            requestAnimationFrame(gameLoop);
+        }
+
+        window.addEventListener('keydown', function(event) {
+            if (game.current_state === STATE_START && event.code === "Space") {
+                game.current_state = STATE_PLAYING;
+            } else if ((game.current_state === STATE_WIN || game.current_state === STATE_GAMEOVER) && event.key.toLowerCase() === 'r') {
+                game.restart();
+            }
+        });
+
+        canvas.addEventListener('mousedown', function(e) {
+            if (e.button !== 0) return; 
+            let rect = canvas.getBoundingClientRect();
+            let mx = e.clientX - rect.left;
+            let my = e.clientY - rect.top;
+
+            if (game.current_state === STATE_PLAYING) {
+                for (let entry of game.item_rects) {
+                    let r = entry.rect;
+                    if (mx >= r.x && mx <= r.x + r.w && my >= r.y && my <= r.y + r.h) {
+                        if (!entry.item.used) {
+                            game.select_item(entry.item);
+                        }
+                    }
+                }
+                for (let entry of game.action_rects) {
+                    let r = entry.rect;
+                    if (mx >= r.x && mx <= r.x + r.w && my >= r.y && my <= r.y + r.h) {
+                        game.perform_action(entry.action);
+                    }
+                }
+            }
+        });
+
+        requestAnimationFrame(gameLoop);
+    </script>
+</body>
+</html>
