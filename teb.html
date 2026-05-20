@@ -1,0 +1,787 @@
+ragebait-simulator-10.html
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ragebait Simulator X</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='black'/%3E%3Ctext x='50' y='68' font-size='64' text-anchor='middle'%3E🔥%3C/text%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{
+font-family:Inter,sans-serif;
+background:#050505;
+overflow:hidden;
+color:#fff;
+height:100vh;
+}
+canvas{
+position:fixed;
+top:0;
+left:0;
+width:100%;
+height:100%;
+z-index:0;
+}
+#app{
+position:relative;
+z-index:2;
+width:100%;
+height:100vh;
+display:flex;
+}
+.sidebar{
+width:360px;
+background:rgba(12,12,12,.9);
+border-right:1px solid rgba(255,255,255,.08);
+backdrop-filter:blur(18px);
+padding:20px;
+display:flex;
+flex-direction:column;
+gap:16px;
+overflow:auto;
+}
+.logo{
+font-size:34px;
+font-weight:900;
+background:linear-gradient(90deg,#ff0055,#ff8800,#ffe600);
+-webkit-background-clip:text;
+-webkit-text-fill-color:transparent;
+letter-spacing:-2px;
+}
+.tag{
+opacity:.75;
+font-size:13px;
+line-height:1.4;
+}
+.card{
+background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.02));
+border:1px solid rgba(255,255,255,.08);
+border-radius:22px;
+padding:16px;
+box-shadow:0 10px 30px rgba(0,0,0,.4);
+}
+.section-title{
+font-weight:800;
+font-size:15px;
+margin-bottom:12px;
+letter-spacing:.5px;
+text-transform:uppercase;
+}
+.meter-wrap{
+display:flex;
+flex-direction:column;
+gap:12px;
+}
+.meter{
+height:16px;
+background:#151515;
+border-radius:999px;
+overflow:hidden;
+position:relative;
+}
+.meter-fill{
+height:100%;
+transition:all .4s ease;
+}
+#rageFill{background:linear-gradient(90deg,#ff003c,#ff8a00)}
+#viralityFill{background:linear-gradient(90deg,#00c3ff,#6effc8)}
+#cancelFill{background:linear-gradient(90deg,#ff2e88,#b400ff)}
+.meter-label{
+display:flex;
+justify-content:space-between;
+font-size:13px;
+margin-bottom:5px;
+}
+.target-box{
+display:flex;
+align-items:center;
+gap:14px;
+}
+.avatar{
+width:72px;
+height:72px;
+border-radius:50%;
+background:linear-gradient(135deg,#ff0055,#ff9500);
+display:flex;
+align-items:center;
+justify-content:center;
+font-size:30px;
+font-weight:900;
+box-shadow:0 0 40px rgba(255,0,80,.5);
+}
+.target-meta h2{
+font-size:24px;
+margin-bottom:5px;
+}
+.target-meta p{
+opacity:.7;
+font-size:13px;
+line-height:1.4;
+}
+.item-grid{
+display:grid;
+grid-template-columns:1fr 1fr;
+gap:10px;
+}
+.item-btn{
+background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.03));
+border:1px solid rgba(255,255,255,.1);
+color:#fff;
+padding:16px;
+border-radius:18px;
+cursor:pointer;
+transition:.15s;
+font-weight:700;
+min-height:88px;
+position:relative;
+overflow:hidden;
+}
+.item-btn:hover{
+transform:translateY(-4px) scale(1.03);
+box-shadow:0 12px 25px rgba(255,0,90,.25);
+}
+.item-btn:active{
+transform:scale(.95)
+}
+.item-emoji{
+font-size:26px;
+display:block;
+margin-bottom:8px;
+}
+.feed{
+flex:1;
+padding:22px;
+overflow:auto;
+position:relative;
+}
+.topbar{
+display:flex;
+justify-content:space-between;
+align-items:center;
+margin-bottom:18px;
+}
+.top-title{
+font-size:42px;
+font-weight:900;
+letter-spacing:-3px;
+}
+.statline{
+display:flex;
+gap:14px;
+flex-wrap:wrap;
+}
+.statpill{
+padding:10px 16px;
+border-radius:999px;
+background:rgba(255,255,255,.06);
+border:1px solid rgba(255,255,255,.08);
+font-size:13px;
+font-weight:700;
+}
+.feed-grid{
+display:grid;
+grid-template-columns:1.2fr .8fr;
+gap:20px;
+}
+.main-feed,.event-feed{
+display:flex;
+flex-direction:column;
+gap:16px;
+}
+.post{
+background:rgba(15,15,15,.85);
+border:1px solid rgba(255,255,255,.08);
+padding:18px;
+border-radius:24px;
+animation:pop .35s ease;
+position:relative;
+overflow:hidden;
+}
+@keyframes pop{
+0%{opacity:0;transform:translateY(20px) scale(.9)}
+100%{opacity:1;transform:translateY(0) scale(1)}
+}
+.post::after{
+content:"";
+position:absolute;
+inset:0;
+background:linear-gradient(135deg,rgba(255,0,80,.12),transparent 50%);
+pointer-events:none;
+}
+.post-head{
+display:flex;
+align-items:center;
+gap:12px;
+margin-bottom:12px;
+}
+.post-avatar{
+width:54px;
+height:54px;
+border-radius:50%;
+background:linear-gradient(135deg,#ff0055,#ff9500);
+display:flex;
+align-items:center;
+justify-content:center;
+font-size:22px;
+font-weight:900;
+}
+.post-user{
+font-weight:800;
+font-size:17px;
+}
+.post-handle{
+font-size:12px;
+opacity:.6;
+}
+.post-content{
+font-size:19px;
+line-height:1.55;
+margin-bottom:14px;
+}
+.post-stats{
+display:flex;
+gap:16px;
+font-size:13px;
+opacity:.8;
+font-weight:700;
+flex-wrap:wrap;
+}
+.event-card{
+background:rgba(16,16,16,.9);
+border-radius:22px;
+padding:18px;
+border:1px solid rgba(255,255,255,.08);
+}
+.event-title{
+font-size:17px;
+font-weight:800;
+margin-bottom:10px;
+}
+.event-body{
+font-size:14px;
+line-height:1.5;
+opacity:.8;
+}
+.flash{
+position:fixed;
+inset:0;
+pointer-events:none;
+background:radial-gradient(circle at center,rgba(255,0,90,.35),transparent 60%);
+opacity:0;
+transition:.25s;
+z-index:5;
+}
+.combo{
+position:fixed;
+right:40px;
+bottom:40px;
+padding:20px 28px;
+font-size:34px;
+font-weight:900;
+background:linear-gradient(90deg,#ff0055,#ff7a00);
+border-radius:24px;
+box-shadow:0 25px 60px rgba(255,0,80,.5);
+transform:scale(0);
+transition:.25s;
+z-index:10;
+}
+.game-over{
+position:fixed;
+inset:0;
+background:rgba(0,0,0,.88);
+backdrop-filter:blur(20px);
+display:none;
+align-items:center;
+justify-content:center;
+z-index:50;
+padding:20px;
+}
+.game-over-box{
+width:min(700px,100%);
+background:linear-gradient(180deg,#171717,#0b0b0b);
+border:1px solid rgba(255,255,255,.1);
+border-radius:30px;
+padding:40px;
+text-align:center;
+box-shadow:0 40px 120px rgba(0,0,0,.7);
+}
+.game-over h1{
+font-size:70px;
+margin-bottom:12px;
+background:linear-gradient(90deg,#ff0055,#ff9500,#ffe600);
+-webkit-background-clip:text;
+-webkit-text-fill-color:transparent;
+}
+.score{
+font-size:55px;
+font-weight:900;
+margin:18px 0;
+}
+.big-btn{
+margin-top:20px;
+padding:18px 28px;
+font-size:18px;
+font-weight:800;
+border:none;
+border-radius:18px;
+background:linear-gradient(90deg,#ff0055,#ff7b00);
+color:#fff;
+cursor:pointer;
+transition:.2s;
+}
+.big-btn:hover{
+transform:scale(1.05)
+}
+.floating-emoji{
+position:fixed;
+font-size:42px;
+animation:floatUp 1s forwards ease-out;
+pointer-events:none;
+z-index:100;
+}
+@keyframes floatUp{
+0%{transform:translateY(0) scale(.5);opacity:0}
+15%{opacity:1}
+100%{transform:translateY(-180px) scale(1.8);opacity:0}
+}
+.marquee{
+margin-top:8px;
+height:34px;
+overflow:hidden;
+position:relative;
+background:rgba(255,255,255,.05);
+border-radius:14px;
+}
+.marquee-inner{
+position:absolute;
+white-space:nowrap;
+animation:marquee 15s linear infinite;
+padding:7px 0;
+font-weight:700;
+font-size:14px;
+}
+@keyframes marquee{
+0%{transform:translateX(100%)}
+100%{transform:translateX(-100%)}
+}
+@media(max-width:1100px){
+#app{flex-direction:column}
+.sidebar{width:100%;height:auto;max-height:48vh}
+.feed-grid{grid-template-columns:1fr}
+.top-title{font-size:28px}
+}
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<div class="flash" id="flash"></div>
+<div class="combo" id="combo">RAGE COMBO x2</div>
+<div id="app">
+<div class="sidebar">
+<div>
+<div class="logo">RAGEBAIT SIMULATOR 10.0</div>
+<div class="tag">Trigger the internet. Farm engagement. Survive cancellation. Cause maximum online chaos.</div>
+</div>
+<div class="card">
+<div class="section-title">Current Target</div>
+<div class="target-box">
+<div class="avatar" id="targetAvatar">😡</div>
+<div class="target-meta">
+<h2 id="targetName">Streamer</h2>
+<p id="targetDesc">Chronically online. Easy to bait. Loves arguing in comment sections.</p>
+</div>
+</div>
+<div class="marquee">
+<div class="marquee-inner" id="headline">BREAKING: Social media explodes after controversial take goes viral...</div>
+</div>
+</div>
+<div class="card">
+<div class="section-title">Metrics</div>
+<div class="meter-wrap">
+<div>
+<div class="meter-label"><span>Rage Level</span><span id="rageText">0%</span></div>
+<div class="meter"><div class="meter-fill" id="rageFill" style="width:0%"></div></div>
+</div>
+<div>
+<div class="meter-label"><span>Virality</span><span id="viralityText">0%</span></div>
+<div class="meter"><div class="meter-fill" id="viralityFill" style="width:0%"></div></div>
+</div>
+<div>
+<div class="meter-label"><span>Cancellation Risk</span><span id="cancelText">0%</span></div>
+<div class="meter"><div class="meter-fill" id="cancelFill" style="width:0%"></div></div>
+</div>
+</div>
+</div>
+<div class="card">
+<div class="section-title">Inventory of Doom</div>
+<div class="item-grid" id="itemGrid"></div>
+</div>
+</div>
+<div class="feed">
+<div class="topbar">
+<div>
+<div class="top-title">INTERNET MELTDOWN</div>
+<div style="opacity:.7;font-weight:600">Rage Score determines your legacy.</div>
+</div>
+<div class="statline">
+<div class="statpill">🔥 Rage Score: <span id="score">0</span></div>
+<div class="statpill">👁 Views: <span id="views">0</span></div>
+<div class="statpill">💬 Replies: <span id="replies">0</span></div>
+<div class="statpill">⚡ Combo: <span id="comboText">1x</span></div>
+</div>
+</div>
+<div class="feed-grid">
+<div class="main-feed" id="feed"></div>
+<div class="event-feed">
+<div class="event-card">
+<div class="event-title">Mission</div>
+<div class="event-body">Reach 10,000 Rage Score before total cancellation. Difficulty escalates dynamically. Spam posting recklessly will destroy your reputation instantly.</div>
+</div>
+<div class="event-card">
+<div class="event-title">Chaos Feed</div>
+<div class="event-body" id="events">No major incidents yet.</div>
+</div>
+<div class="event-card">
+<div class="event-title">Current Meta</div>
+<div class="event-body">Posting blurry screenshots and confidently wrong opinions is dominating engagement algorithms. Higher waves introduce moderation systems, debuffs, reputation collapses, and algorithm instability.</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="game-over" id="gameOver">
+<div class="game-over-box">
+<h1>GAME OVER</h1>
+<div id="endingText">The internet consumed itself.</div>
+<div class="score" id="finalScore">0</div>
+<div style="opacity:.7;font-size:18px;line-height:1.6">You generated catastrophic levels of online discourse. Historians will study the comment section for centuries.</div>
+<button class="big-btn" onclick="restartGame()">START NEW CONTROVERSY</button>
+</div>
+</div>
+<script>
+const itemGrid=document.getElementById('itemGrid')
+const feed=document.getElementById('feed')
+const events=document.getElementById('events')
+const scoreEl=document.getElementById('score')
+const viewsEl=document.getElementById('views')
+const repliesEl=document.getElementById('replies')
+const rageFill=document.getElementById('rageFill')
+const viralityFill=document.getElementById('viralityFill')
+const cancelFill=document.getElementById('cancelFill')
+const rageText=document.getElementById('rageText')
+const viralityText=document.getElementById('viralityText')
+const cancelText=document.getElementById('cancelText')
+const comboEl=document.getElementById('comboText')
+const comboPopup=document.getElementById('combo')
+const flash=document.getElementById('flash')
+const gameOver=document.getElementById('gameOver')
+const finalScore=document.getElementById('finalScore')
+const endingText=document.getElementById('endingText')
+const targetName=document.getElementById('targetName')
+const targetDesc=document.getElementById('targetDesc')
+const targetAvatar=document.getElementById('targetAvatar')
+const headline=document.getElementById('headline')
+const synth=new(window.AudioContext||window.webkitAudioContext)()
+function beep(freq,duration,type='square',volume=.03){
+const osc=synth.createOscillator()
+const gain=synth.createGain()
+osc.type=type
+osc.frequency.value=freq
+osc.connect(gain)
+gain.connect(synth.destination)
+gain.gain.value=volume
+osc.start()
+gain.gain.exponentialRampToValueAtTime(0.00001,synth.currentTime+duration)
+osc.stop(synth.currentTime+duration)
+}
+const targets=[
+{name:'Streamer',emoji:'🎮',desc:'Lives on energy drinks and arguments.',weakness:'bad takes'},
+{name:'Crypto Influencer',emoji:'🪙',desc:'Posts motivational threads from rented cars.',weakness:'market crashes'},
+{name:'Tech CEO',emoji:'🤖',desc:'Believes every problem needs AI.',weakness:'bugs'},
+{name:'Fitness Guru',emoji:'💪',desc:'Sells protein powder and fake routines.',weakness:'cheat meals'},
+{name:'Food Critic',emoji:'🍔',desc:'Writes essays about fries.',weakness:'pineapple pizza'},
+{name:'Speedrunner',emoji:'⚡',desc:'Resets runs after tiny mistakes.',weakness:'lag'}
+]
+const difficulty={
+heat:1,
+wave:1,
+maxCancel:100,
+rageDecay:0,
+viralDecay:0,
+insanity:false
+}
+const items=[
+{emoji:'📱',name:'Fake Screenshot',rage:18,viral:14,cancel:6,sound:180},
+{emoji:'🍍',name:'Pineapple Pizza',rage:16,viral:8,cancel:1,sound:240},
+{emoji:'🤡',name:'Terrible Opinion',rage:22,viral:17,cancel:11,sound:120},
+{emoji:'🎤',name:'Podcast Clip',rage:20,viral:25,cancel:9,sound:300},
+{emoji:'🧃',name:'Energy Drink Review',rage:10,viral:12,cancel:3,sound:350},
+{emoji:'🐱',name:'Keyboard Cat Meme',rage:7,viral:20,cancel:0,sound:500},
+{emoji:'🛰️',name:'Conspiracy Thread',rage:28,viral:21,cancel:18,sound:90},
+{emoji:'🧠',name:'Fake Facts',rage:24,viral:18,cancel:13,sound:150},
+{emoji:'🍔',name:'Cold Take',rage:15,viral:9,cancel:5,sound:260},
+{emoji:'💻',name:'Buggy App Launch',rage:30,viral:24,cancel:16,sound:70},
+{emoji:'🎨',name:'AI Art Debate',rage:26,viral:30,cancel:20,sound:200},
+{emoji:'📢',name:'Caps Lock Reply',rage:14,viral:11,cancel:2,sound:400}
+]
+const reactions=[
+'bro really posted this 💀',
+'i cannot believe people are defending this',
+'this ruined my entire day',
+'who approved this take 😭',
+'internet historians are eating tonight',
+'never post again respectfully',
+'the replies are a warzone',
+'people are writing essays in the comments',
+'this is the most obvious bait ever',
+'everyone fell for it instantly',
+'this has to be satire right',
+'twitter servers are overheating',
+'the discourse is catastrophic',
+'we have achieved maximum outrage'
+]
+let score=0
+let views=0
+let replies=0
+let rage=0
+let virality=0
+let cancel=0
+let combo=1
+let chain=0
+let currentTarget=targets[Math.floor(Math.random()*targets.length)]
+let activeDebuffs=[]
+function updateTarget(){
+targetName.textContent=currentTarget.name
+targetDesc.textContent=currentTarget.desc+' Weakness: '+currentTarget.weakness+'.'
+targetAvatar.textContent=currentTarget.emoji
+headline.textContent='BREAKING: '+currentTarget.name+' enters a heated online debate after outrageous viral clip spreads everywhere.'
+}
+updateTarget()
+function randomReaction(){
+return reactions[Math.floor(Math.random()*reactions.length)]
+}
+function addPost(item,total){
+const post=document.createElement('div')
+post.className='post'
+const react=randomReaction()
+post.innerHTML=`
+<div class="post-head">
+<div class="post-avatar">${currentTarget.emoji}</div>
+<div>
+<div class="post-user">${currentTarget.name}</div>
+<div class="post-handle">@totallyrealaccount</div>
+</div>
+</div>
+<div class="post-content">${item.emoji} You used <b>${item.name}</b> against the ${currentTarget.name}. ${react}</div>
+<div class="post-stats">
+<div>🔥 +${total} Rage</div>
+<div>👁 ${(Math.random()*900000|0).toLocaleString()} views</div>
+<div>💬 ${(Math.random()*12000|0).toLocaleString()} replies</div>
+<div>⚡ Combo x${combo}</div>
+</div>
+`
+feed.prepend(post)
+while(feed.children.length>14){
+feed.removeChild(feed.lastChild)
+}
+}
+function updateBars(){
+rageFill.style.width=Math.min(rage,100)+'%'
+viralityFill.style.width=Math.min(virality,100)+'%'
+cancelFill.style.width=Math.min(cancel,100)+'%'
+rageText.textContent=Math.min(rage,100)+'%'
+viralityText.textContent=Math.min(virality,100)+'%'
+cancelText.textContent=Math.min(cancel,100)+'%'
+}
+function spawnEmoji(emoji){
+const e=document.createElement('div')
+e.className='floating-emoji'
+e.textContent=emoji
+e.style.left=Math.random()*window.innerWidth+'px'
+e.style.top=(window.innerHeight-120)+'px'
+document.body.appendChild(e)
+setTimeout(()=>e.remove(),1000)
+}
+function chaosEvent(text){
+events.innerHTML=text
+flash.style.opacity=1
+setTimeout(()=>flash.style.opacity=0,180)
+}
+function nextTarget(){
+currentTarget=targets[Math.floor(Math.random()*targets.length)]
+updateTarget()
+}
+function useItem(item){
+const now=Date.now()
+if(window.lastClick&&now-window.lastClick<700){
+cancel+=4*difficulty.heat
+rage+=2
+}
+window.lastClick=now
+if(synth.state==='suspended')synth.resume()
+beep(item.sound,.15,'sawtooth',.04)
+beep(item.sound*2,.08,'triangle',.02)
+chain++
+if(chain>=3){
+combo=Math.min(combo+1,8)
+comboPopup.style.transform='scale(1)'
+comboPopup.textContent='RAGE COMBO x'+combo
+setTimeout(()=>comboPopup.style.transform='scale(0)',900)
+}
+const weaknessBoost=Math.random()>.5?1.25:1
+const chaosMultiplier=(difficulty.wave*.15)+1
+const total=Math.floor((item.rage+Math.random()*12)*combo*weaknessBoost*chaosMultiplier)
+score+=total
+views+=Math.floor((item.viral*4000+Math.random()*50000)*combo)
+replies+=Math.floor((item.rage*200+Math.random()*3000)*combo)
+rage=Math.min(100,rage+Math.floor(item.rage*.35))
+virality=Math.min(100,virality+Math.floor(item.viral*.45))
+cancel=Math.min(difficulty.maxCancel,cancel+Math.floor(item.cancel*.45*difficulty.heat))
+rage=Math.max(0,rage-difficulty.rageDecay)
+virality=Math.max(0,virality-difficulty.viralDecay)
+if(Math.random()>.64){
+chaosEvent('🚨 Viral incident: The '+currentTarget.name+' responded live on stream and accidentally amplified your ragebait.')
+beep(80,.5,'square',.06)
+spawnEmoji('🔥')
+spawnEmoji('💀')
+}
+if(Math.random()>.8){
+nextTarget()
+chaosEvent('🎯 New target acquired. The algorithm detected fresh drama opportunities.')
+}
+scoreEl.textContent=score.toLocaleString()
+viewsEl.textContent=views.toLocaleString()
+repliesEl.textContent=replies.toLocaleString()
+comboEl.textContent=combo+'x'
+addPost(item,total)
+updateBars()
+spawnEmoji(item.emoji)
+difficulty.heat+=0.04
+if(score>2500&&difficulty.wave===1){
+difficulty.wave=2
+activeDebuffs.push('FACT CHECKERS ACTIVATED')
+chaosEvent('⚠️ FACT CHECKERS ACTIVATED: misinformation now increases cancellation risk massively.')
+}
+if(score>5000&&difficulty.wave===2){
+difficulty.wave=3
+activeDebuffs.push('STREAMER DRAMA ARC')
+chaosEvent('🎥 STREAMER DRAMA ARC: all rage generation doubled but cancellation skyrockets.')
+}
+if(score>8000&&difficulty.wave===3){
+difficulty.wave=4
+activeDebuffs.push('ALGORITHM MUTATION')
+chaosEvent('🧠 ALGORITHM MUTATION: viral posts decay rapidly unless you maintain combos.')
+combo=Math.max(combo,3)
+}
+if(cancel>=difficulty.maxCancel){
+endingText.textContent='You were completely canceled after causing irreversible levels of discourse.'
+endGame()
+}
+if(score>=10000){
+endingText.textContent='You became the supreme ragebait champion of the internet.'
+endGame()
+}
+}
+function endGame(){
+finalScore.textContent='🔥 '+score.toLocaleString()
+gameOver.style.display='flex'
+beep(60,1,'sawtooth',.08)
+}
+function restartGame(){
+difficulty.heat=1
+difficulty.wave=1
+difficulty.maxCancel=100
+difficulty.rageDecay=0
+difficulty.viralDecay=0
+activeDebuffs=[]
+score=0
+views=0
+replies=0
+rage=0
+virality=0
+cancel=0
+combo=1
+chain=0
+feed.innerHTML=''
+gameOver.style.display='none'
+nextTarget()
+scoreEl.textContent='0'
+viewsEl.textContent='0'
+repliesEl.textContent='0'
+comboEl.textContent='1x'
+updateBars()
+chaosEvent('🌐 A fresh internet cycle has begun.')
+}
+items.forEach(item=>{
+const btn=document.createElement('button')
+btn.className='item-btn'
+btn.innerHTML=`<span class="item-emoji">${item.emoji}</span>${item.name}`
+btn.onclick=()=>useItem(item)
+itemGrid.appendChild(btn)
+})
+const canvas=document.getElementById('bg')
+const ctx=canvas.getContext('2d')
+let w,h,particles=[]
+function resize(){
+w=canvas.width=window.innerWidth
+h=canvas.height=window.innerHeight
+}
+window.addEventListener('resize',resize)
+resize()
+for(let i=0;i<120;i++){
+particles.push({
+x:Math.random()*w,
+y:Math.random()*h,
+r:Math.random()*3+1,
+dx:(Math.random()-.5)*1.2,
+dy:(Math.random()-.5)*1.2,
+a:Math.random()*.5+.1
+})
+}
+function animate(){
+ctx.fillStyle='rgba(5,5,8,.18)'
+ctx.fillRect(0,0,w,h)
+for(const p of particles){
+p.x+=p.dx
+p.y+=p.dy
+if(p.x<0||p.x>w)p.dx*=-1
+if(p.y<0||p.y>h)p.dy*=-1
+ctx.beginPath()
+ctx.arc(p.x,p.y,p.r,0,Math.PI*2)
+ctx.fillStyle=`rgba(255,${80+Math.sin(Date.now()/300+p.x)*100},${120+Math.cos(Date.now()/400+p.y)*80},${p.a})`
+ctx.fill()
+}
+requestAnimationFrame(animate)
+}
+animate()
+setInterval(()=>{
+if(difficulty.wave>=3){
+virality=Math.max(0,virality-2)
+rage=Math.max(0,rage-1)
+updateBars()
+}
+if(chain>0){
+chain=Math.max(0,chain-1)
+if(chain===0)combo=1
+comboEl.textContent=combo+'x'
+}
+},2500)
+setInterval(()=>{
+if(Math.random()>.55){
+const auto=[
+'📈 Engagement analysts report unprecedented rage metrics.',
+'💬 Comment sections are moving faster than moderators can handle.',
+'🔥 Another influencer entered the argument.',
+'📡 Screenshots of the drama spread to every platform.',
+'🧠 People are making 3-hour documentaries about the discourse.'
+]
+chaosEvent(auto[Math.floor(Math.random()*auto.length)])
+}
+},8000)
+chaosEvent('🌎 The internet is calm... for now.')
+</script>
+</body>
+</html>
